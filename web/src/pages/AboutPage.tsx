@@ -77,6 +77,13 @@ const AboutPage: FunctionalComponent<Props> = ({ user }) => {
             Use variables to include the result of a previous calculation.
           </li>
           <li>
+            Use <b>&lt;=&gt;</b> to solve a linear equation for one missing
+            variable. For example, after <code>F = 5</code> and{" "}
+            <code>a = 10</code>, <code>F &lt;=&gt; m * a</code> solves for{" "}
+            <code>m</code>. Write multiplication explicitly; equations with
+            multiple unknowns or nonlinear unknowns are not solved.
+          </li>
+          <li>
             Use the special <b>ans</b> variable to refer to the previous answer.
           </li>
           <li>

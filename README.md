@@ -1,3 +1,17 @@
+# Equation Solver
+
+Added an automatic equation solver, that solves 1 missing variable
+
+Ex:
+F = 5
+M = 10
+
+F <=> M*A
+
+This will show "M = 0,5" on the results column
+
+
+
 # Notepad Calculator
 
 Mix free form text notes with calculations. This is a NodeJS responsive web-app with user accounts, allowing you to create and access your notes from any mobile or desktop browser.

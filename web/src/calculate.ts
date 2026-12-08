@@ -1,7 +1,7 @@
 import * as mathjs from "mathjs";
 
 import * as localSettings from "./localSettings";
-import { Scope } from "./types";
+import { MathValue, Scope } from "./types";
 
 interface OverlayText {
   type: "invisible" | "variable" | "comment";
@@ -101,6 +101,76 @@ const calcOverlayLine = function (input: string, scope: Scope): OverlayLine {
   };
 };
 
+const solveEquation = (
+  input: string,
+  scope: Scope
+): { variable: string; value: MathValue } | undefined => {
+  const equationParts = input.split("<=>");
+  if (
+    equationParts.length !== 2 ||
+    equationParts[0].trim().length === 0 ||
+    equationParts[1].trim().length === 0
+  ) {
+    return undefined;
+  }
+
+  const equation = mathjs.parse(`(${equationParts[0]}) - (${equationParts[1]})`);
+  const unknowns = new Set<string>();
+
+  equation.traverse((node, path, parent) => {
+    if (
+      mathjs.isSymbolNode(node) &&
+      !(parent.type === "FunctionNode" && path === "fn") &&
+      !(node.name in scope) &&
+      !Object.prototype.hasOwnProperty.call(mathjs, node.name)
+    ) {
+      unknowns.add(node.name);
+    }
+  });
+
+  if (unknowns.size !== 1) {
+    return undefined;
+  }
+
+  const variable = Array.from(unknowns)[0];
+  const derivative = mathjs.derivative(equation, variable);
+  let derivativeDependsOnVariable = false;
+  derivative.traverse((node) => {
+    if (mathjs.isSymbolNode(node) && node.name === variable) {
+      derivativeDependsOnVariable = true;
+    }
+  });
+
+  if (derivativeDependsOnVariable) {
+    return undefined;
+  }
+
+  const coefficient = derivative.evaluate(scope);
+  const constant = equation.evaluate({ ...scope, [variable]: 0 });
+  const isMathValue = (value: unknown): value is MathValue =>
+    typeof value === "number" || mathjs.isUnit(value);
+
+  if (
+    !isMathValue(coefficient) ||
+    !isMathValue(constant) ||
+    (typeof coefficient === "number"
+      ? coefficient === 0
+      : coefficient.value === 0)
+  ) {
+    return undefined;
+  }
+
+  const value = mathjs.divide(mathjs.unaryMinus(constant), coefficient);
+  if (
+    !isMathValue(value) ||
+    (typeof value === "number" && !Number.isFinite(value))
+  ) {
+    return undefined;
+  }
+
+  return { variable, value };
+};
+
 /**
  * Given an input string, this will calculate both the overlay and the contents of the answers
  * column.
@@ -130,6 +200,7 @@ export const calculate = (
   const lines = input.split("\n");
 
   const answers: (number | mathjs.Unit | undefined | mathjs.Matrix)[] = [];
+  const solutionVariables: (string | undefined)[] = [];
   const overlayLines: OverlayLine[] = [];
 
   /** A block is an unbroken list of consecutive answers */
@@ -168,10 +239,22 @@ export const calculate = (
       })();
 
       try {
-        const answer = mathjs.evaluate(calculation, scope);
+        const equationSolution = line.includes("<=>")
+          ? solveEquation(line, scope)
+          : undefined;
+        const answer = line.includes("<=>")
+          ? equationSolution?.value
+          : mathjs.evaluate(calculation, scope);
+
+        if (equationSolution) {
+          scope[equationSolution.variable] = equationSolution.value;
+        } else if (line.includes("<=>")) {
+          answers[index] = undefined;
+        }
 
         if (typeof answer === "number" || mathjs.isUnit(answer)) {
           answers[index] = answer;
+          solutionVariables[index] = equationSolution?.variable;
           scope.ans = answer;
           previousAnswerIndex = index;
 
@@ -209,14 +292,14 @@ export const calculate = (
 
   return {
     overlayLines,
-    answerLines: answers.map((answer) => {
+    answerLines: answers.map((answer, answerIndex) => {
       if (answer === undefined) {
         return "";
       }
 
       const localeOverride = localSettings.locale();
 
-      return mathjs.format(answer, (value) => {
+      const formattedAnswer = mathjs.format(answer, (value) => {
         if (
           (Math.abs(value) < 0.0001 || Math.abs(value) > 1e12) &&
           value !== 0
@@ -231,6 +314,9 @@ export const calculate = (
           maximumFractionDigits: 6,
         });
       });
+
+      const variable = solutionVariables[answerIndex];
+      return variable ? `${variable} = ${formattedAnswer}` : formattedAnswer;
     }),
     scope,
   };

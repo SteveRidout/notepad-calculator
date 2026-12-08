@@ -1,9 +1,10 @@
 # Equation Solver
 
-Added an automatic equation solver, that solves 1 missing variable
+Added an automatic equation solver, that solves for 1 missing variable
 
 Ex:
-F = 5
+
+F = 5 <br>
 M = 10
 
 F <=> M*A

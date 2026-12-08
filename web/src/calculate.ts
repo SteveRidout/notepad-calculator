@@ -48,7 +48,7 @@ const calcOverlayLine = function (input: string, scope: Scope): OverlayLine {
     };
   })();
 
-  var regex = /[a-zA-Z_][a-zA-Z0-9_]*/g;
+  var regex = /[a-zA-Z_\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF][a-zA-Z0-9_\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]*/g;
 
   while ((match = regex.exec(preComment)) !== null) {
     overlayParts.push({

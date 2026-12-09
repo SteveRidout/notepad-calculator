@@ -44,7 +44,10 @@ const NavBar: FunctionalComponent<Props> = ({ loading, user, isMobile }) => {
       ].join(" ")}
     >
       <div className={style["nav-bar-group"]}>
-        <Link pathname="/">Notepad Calculator</Link>
+        <Link pathname="/">Notepad Calculator 
+        <span style="color: blue; font-style: italic;">
+          {" +Solver"}
+        </span></Link>
         {!isMobile ? <span> &nbsp; | &nbsp; </span> : null}
         {!isMobile ? <Link pathname="/about">About</Link> : null}
         {user && !isMobile ? <span> &nbsp; | &nbsp; </span> : null}

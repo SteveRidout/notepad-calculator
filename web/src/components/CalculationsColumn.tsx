@@ -261,7 +261,10 @@ class CalculationsColumn extends Component<Props, State> {
                           highlightStyle,
                         ].join(" ")}
                       >
-                        =&nbsp;{this.elideText(answerLines[index])}
+                        {bodyLines[index].includes("<=>") ? null : (
+                          <span>=&nbsp;</span>
+                        )}
+                        {this.elideText(answerLines[index])}
                       </div>
                     ) : null}
                   </div>
